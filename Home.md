@@ -75,5 +75,78 @@ In your build.gradle file, at module level, add the following line:
 compile 'fr.coppernic.sdk.hid.iclassProx:CpcHidIClassProx:dev'
 ```
 
+##### Create reader object
+
+First declare reader object:
+
+```groovy
+private Reader reader;
+```
+
+Second, obtain instance:
+
+```groovy
+Reader.getInstance(context, new InstanceListener<Reader>() {
+            @Override
+            public void onCreated(Reader instance) {
+                reader = instance;
+            }
+
+            @Override
+            public void onDisposed(Reader instance) {
+                Log.d(TAG, "onDisposed");
+            }
+        });
+```
+
+##### Open reader
+
+Serial port used for IF platform is /dev/ttyHSL0
+
+```groovy
+ErrorCodes res = reader.open(serialPortName, BaudRate.B9600);        
+```
+
+Next step, the autonomous mode must be stopped:
+
+```groovy
+SystemClock.sleep(1000);
+res = reader.samCommandSuspendAutonomousMode();
+```
+
+Reader is now ready to operate.
+
+#### Get Facility code and card number
+
+First, set the desired protocol for card detection: 
+
+```groovy
+Card card = new Card();
+FrameProtocol[] frameProtocolList = new FrameProtocol[3];
+frameProtocolList[0] = FrameProtocol.PICO15693;
+frameProtocolList[1] = FrameProtocol.ISO14443A;
+frameProtocolList[2] = FrameProtocol.ISO15693;
+```
+
+Next, search for card:
+
+```groovy
+ErrorCodes er = reader.samCommandScanFieldForCard(frameProtocolList, card);
+
+if (er != ErrorCodes.ER_OK) {
+    // TODO handle error
+}
+
+er = reader.getCardNumber(card);
+
+if (er == ErrorCodes.ER_OK) {
+    // FC
+    /*card.getFacilityCode()*/
+    // CN
+    /*card.getCardNumber()*/
+} else {
+    // TODO handle error
+}
+```
 
 
